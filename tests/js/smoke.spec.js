@@ -159,7 +159,7 @@ describe("Frontend smoke tests", () => {
     expect(wrapper.find("#result-kendaraan").text()).toBe("Very Good");
   });
 
-  it("renders CctvDetailView with Detection View action only for Analytic cameras", () => {
+  it("renders CctvDetailView Detection View action only for admins on Analytic cameras", async () => {
     const stubs = {
       "el-row": { template: "<div><slot /></div>" },
       "el-col": { template: "<div><slot /></div>" },
@@ -169,26 +169,42 @@ describe("Frontend smoke tests", () => {
       CoordinatePickerMap: true
     };
 
+    const analyticProps = {
+      id: 1,
+      name: "Simpang PDAM",
+      category: "Analytic",
+      address: "Jl. Teuku Nyak Arief",
+      lattitude: "5.56",
+      longitude: "95.34",
+      agency: "Dishub",
+      url: "/demo/videos/simpang-pdam.mp4"
+    };
+
+    fetchAuthUser.mockResolvedValueOnce({ user: null });
+    const guestWrapper = shallowMount(CctvDetailView, {
+      localVue: buildLocalVue(),
+      stubs,
+      propsData: { cctv: analyticProps }
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(guestWrapper.find("video").exists()).toBe(true);
+    expect(guestWrapper.find('a[href="/detail/video/1"]').exists()).toBe(false);
+
+    fetchAuthUser.mockResolvedValueOnce({ user: { role: "admin" } });
     const analyticWrapper = shallowMount(CctvDetailView, {
       localVue: buildLocalVue(),
       stubs,
-      propsData: {
-        cctv: {
-          id: 1,
-          name: "Simpang PDAM",
-          category: "Analytic",
-          address: "Jl. Teuku Nyak Arief",
-          lattitude: "5.56",
-          longitude: "95.34",
-          agency: "Dishub",
-          url: "/demo/videos/simpang-pdam.mp4"
-        }
-      }
+      propsData: { cctv: analyticProps }
     });
+    await Promise.resolve();
+    await Promise.resolve();
 
     expect(analyticWrapper.find("video").exists()).toBe(true);
     expect(analyticWrapper.find('a[href="/detail/video/1"]').exists()).toBe(true);
 
+    fetchAuthUser.mockResolvedValueOnce({ user: { role: "admin" } });
     const regularWrapper = shallowMount(CctvDetailView, {
       localVue: buildLocalVue(),
       stubs,
@@ -205,6 +221,8 @@ describe("Frontend smoke tests", () => {
         }
       }
     });
+    await Promise.resolve();
+    await Promise.resolve();
 
     expect(regularWrapper.find("video").exists()).toBe(false);
     expect(regularWrapper.find("a.detail-detect-link").exists()).toBe(false);

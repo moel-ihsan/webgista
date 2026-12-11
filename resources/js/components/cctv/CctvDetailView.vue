@@ -57,7 +57,7 @@
 
       <div class="btn-form-submit back-btn">
         <a
-          v-if="cctv.category === 'Analytic'"
+          v-if="isAdmin && cctv.category === 'Analytic'"
           :href="'/detail/video/' + cctv.id"
           class="detail-action-btn detail-action-btn--primary detail-detect-link"
         >
@@ -77,6 +77,7 @@
 
 <script>
 import { resolveCameraSimulation } from "../../config/simulation";
+import { fetchAuthUser } from "../../services/api/authApi";
 import CoordinatePickerMap from "../map/CoordinatePickerMap.vue";
 import { resolveCctvImagePath } from "../../utils/formatters";
 
@@ -93,10 +94,15 @@ export default {
   },
   data() {
     return {
-      videoFailed: false
+      videoFailed: false,
+      role: "",
+      isDestroyed: false
     };
   },
   computed: {
+    isAdmin() {
+      return this.role === "admin";
+    },
     thumbnailSrc() {
       return resolveCctvImagePath(this.cctv.path_image);
     },
@@ -114,6 +120,18 @@ export default {
     videoSrc() {
       this.videoFailed = false;
     }
+  },
+  created() {
+    fetchAuthUser()
+      .then((data) => {
+        if (!this.isDestroyed && data && data.user && data.user.role) {
+          this.role = data.user.role;
+        }
+      })
+      .catch(() => {});
+  },
+  beforeDestroy() {
+    this.isDestroyed = true;
   },
   methods: {
     onVideoError() {
